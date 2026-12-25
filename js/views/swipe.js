@@ -2,7 +2,7 @@ import { REGION, categoryOf, data } from '../catalog.js';
 import { haptic, icon3d } from '../icons.js';
 import { FILTERS, cleanSelection, countByFilter, fullDeck, matchesFilter, toggleFilter } from '../filters.js';
 import { getTrip, persist } from '../store.js';
-import { esc, fmtDur, plural, safeImg, shortName } from '../util.js';
+import { esc, fmtDur, photosOf, plural, shortName } from '../util.js';
 import { chipsHtml, paintChips } from './chips.js';
 import { guideSeen, openGuide } from './coach.js';
 import { hideBrokenImages, nameHtml } from './common.js';
@@ -15,12 +15,14 @@ const DIRECTION = { dislike: [-1, 0], like: [1, 0], super: [0, -1] };
 
 function cardHtml(place) {
   const c = categoryOf(place);
-  const src = safeImg(place.photo?.src);
+  const photos = photosOf(place);
+  const src = photos[0]?.src;
   return `<div class="face">
       ${icon3d(c.icon, 'face-icon')}
       ${src ? `<img class="photo" src="${esc(src)}" alt="Foto de ${esc(shortName(place.name))}" draggable="false">` : ''}
     </div>
     <div class="gloss"></div>
+    ${photos.length > 1 ? `<div class="bars" aria-hidden="true">${photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     <div class="caption">
       <p class="pills"><span>${icon3d(c.icon)}${esc(c.label)}</span><span>${esc(REGION[place.region] || place.region)}</span><span>${fmtDur(place.durationMin)}</span>${ratingBadge(place)}</p>
       <h2>${nameHtml(place)}</h2>
@@ -84,7 +86,7 @@ export function renderSwipe(root, id) {
     card.style.setProperty('--c2', c.colors[1]);
     card.innerHTML = cardHtml(place);
     hideBrokenImages(card);
-    drag(card);
+    drag(card, place);
     return card;
   }
 
@@ -225,7 +227,27 @@ export function renderSwipe(root, id) {
     card.style.transform = rest(0);
   }
 
-  function drag(card) {
+  // Tapping the right side of the photo shows the next one, the left side the previous one.
+  function flip(card, place, step) {
+    const photos = photosOf(place);
+    const at = Number(card.dataset.photo || 0);
+    const next = Math.max(0, Math.min(photos.length - 1, at + step));
+    if (next === at) return;
+    card.dataset.photo = String(next);
+    card.querySelectorAll('.bars i').forEach((bar, i) => bar.classList.toggle('on', i === next));
+    let img = card.querySelector('.photo');
+    if (!img) {
+      img = Object.assign(document.createElement('img'), { className: 'photo', draggable: false });
+      card.querySelector('.face').append(img);
+    }
+    img.alt = `Foto ${next + 1} de ${photos.length}: ${shortName(place.name)}`;
+    img.src = photos[next].src;
+    img.onerror = () => img.remove();
+    if (photos[next + 1]) new Image().src = photos[next + 1].src;
+    haptic(8);
+  }
+
+  function drag(card, place) {
     let g = null;
     let frame = 0;
     const paint = () => {
@@ -262,6 +284,10 @@ export function renderSwipe(root, id) {
         const vertical = -dy > Math.abs(dx);
         if (vertical && (-dy > THRESHOLD_UP || (vy < -FLICK && -dy > 40))) return decide('super', { dx, dy });
         if (!vertical && (dx > THRESHOLD_X || (vx > FLICK && dx > 30))) return decide('like', { dx, dy });
+        if (Math.hypot(dx, dy) < 8) {
+          const box = card.getBoundingClientRect();
+          flip(card, place, e.clientX - box.left < box.width * 0.35 ? -1 : 1);
+        }
         if (!vertical && (dx < -THRESHOLD_X || (vx < -FLICK && dx < -30))) return decide('dislike', { dx, dy });
       }
       card.querySelector('.face').style.transform = '';

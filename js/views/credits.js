@@ -1,9 +1,9 @@
 import { data } from '../catalog.js';
-import { esc, safeUrl } from '../util.js';
+import { esc, photosOf, safeUrl } from '../util.js';
 import { nameHtml, topbar } from './common.js';
 
 export function renderCredits(root) {
-  const photos = data.places.filter((p) => p.photo);
+  const photos = data.places.flatMap((p) => photosOf(p).map((photo) => ({ ...p, photo })));
   root.innerHTML = `${topbar('Créditos')}
     <main class="page">
       <h2>Fotos</h2>

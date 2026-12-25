@@ -7,6 +7,8 @@ import { renderShared } from './views/share.js';
 import { renderTrip } from './views/trip.js';
 import './install.js'; // must listen for beforeinstallprompt early
 import { registerWorker } from './update.js';
+import { data } from './catalog.js';
+import { warmGallery } from './offline.js';
 
 const app = document.getElementById('app');
 let cleanup;
@@ -31,7 +33,7 @@ function route() {
 registerWorker();
 
 loadData()
-  .then(() => { window.addEventListener('hashchange', route); route(); })
+  .then(() => { window.addEventListener('hashchange', route); route(); setTimeout(() => warmGallery(data.places).catch(() => {}), 4000); })
   .catch((e) => {
     console.error(e);
     app.innerHTML = '<div class="page"><h1>Ubatuba na Mão</h1><p>Não foi possível carregar os dados dos lugares. Verifique a conexão e recarregue a página.</p></div>';

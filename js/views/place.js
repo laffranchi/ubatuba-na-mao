@@ -5,7 +5,7 @@ import { insightsFor } from '../insights.js';
 import { CETESB_URL, gmapsUrl, isBeach, navPoint, reviewsUrl, routeTitle, wazeUrl } from '../links.js';
 import { closeLayer, openLayer } from '../nav.js';
 import { makeTravel } from '../planner.js';
-import { esc, fmtDur, httpsUrl, safeImg, safeUrl, shortDate, splitName } from '../util.js';
+import { esc, fmtDur, httpsUrl, photosOf, safeUrl, shortDate, splitName } from '../util.js';
 import { hideBrokenImages, nameHtml } from './common.js';
 
 const KIND = {
@@ -77,11 +77,11 @@ function whoWent(place) {
 
 export function placeHtml(place, { trip = null, visit = null } = {}) {
   const c = categoryOf(place);
-  const src = safeImg(place.photo?.src);
-  const source = safeUrl(place.photo?.source);
+  const photos = photosOf(place);
   const { title } = splitName(place.name);
   return `<div class="place-hero" style="--c1:${c.colors[0]};--c2:${c.colors[1]}">${icon3d(c.icon, 'hero-icon')}
-      ${src ? `<img class="photo" src="${esc(src)}" alt="Foto de ${esc(title)}">` : ''}
+      ${photos.length ? `<div class="gallery" tabindex="0" aria-label="Fotos de ${esc(title)}">${photos.map((p, i) => `<figure><img class="photo" src="${esc(p.src)}" alt="Foto ${i + 1} de ${photos.length}: ${esc(title)}"${i ? ' loading="lazy"' : ''}></figure>`).join('')}</div>` : ''}
+      ${photos.length > 1 ? `<span class="photo-count" aria-hidden="true">1/${photos.length}</span>` : ''}
       <button type="button" class="icon-btn" data-close aria-label="Fechar detalhes">✕</button></div>
     <div class="place-body">
       <p class="pills solid"><span>${icon3d(c.icon)}${esc(c.label)}</span><span>${esc(REGION[place.region] || '')}</span><span>${icon3d('clock')}${fmtDur(place.durationMin)}</span></p>
@@ -90,8 +90,9 @@ export function placeHtml(place, { trip = null, visit = null } = {}) {
       <p class="dist" data-dist="${esc(place.id)}"></p>
       <p>${esc(place.desc)}</p>
       <p class="small muted">Acesso: ${esc(ACCESS[place.access] || 'não informado')} · Melhor período: ${esc(PERIOD[place.bestPeriod] || 'qualquer horário')}</p>
+      ${link(reviewsUrl(place), `${icon3d('mirante')}${photos.length ? 'Mais fotos no Google' : 'Ver fotos no Google'}`, 'btn ghost block')}
       ${howToGet(place, trip)}${beforeYouGo(place, visit)}${whoWent(place)}
-      ${place.photo ? `<p class="small muted credit">Foto: ${esc(place.photo.author)} · ${esc(place.photo.license)}${source ? ` · ${link(source, 'fonte')}` : ''}</p>` : ''}
+      ${photos.map((p, i) => `<p class="small muted credit">Foto${photos.length > 1 ? ` ${i + 1}` : ''}: ${esc(p.author)} · ${esc(p.license)}${safeUrl(p.source) ? ` · ${link(safeUrl(p.source), 'fonte')}` : ''}</p>`).join('')}
     </div>`;
 }
 
@@ -104,6 +105,13 @@ export function openPlace(root, place, options = {}) {
   dialog.innerHTML = placeHtml(place, options);
   root.append(dialog);
   hideBrokenImages(dialog);
+  const gallery = dialog.querySelector('.gallery');
+  const counter = dialog.querySelector('.photo-count');
+  if (gallery && counter) {
+    gallery.addEventListener('scroll', () => {
+      counter.textContent = `${Math.round(gallery.scrollLeft / gallery.clientWidth) + 1}/${gallery.children.length}`;
+    }, { passive: true });
+  }
   dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) closeLayer(); });
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); closeLayer(); });
   dialog.showModal();

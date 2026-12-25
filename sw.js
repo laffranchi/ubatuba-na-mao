@@ -1,6 +1,7 @@
 // Bump VERSION whenever a shell file changes.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `unm-${VERSION}`;
+const PHOTOS = 'unm-photos'; // extra photos survive updates; their files never change name
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css', 'assets/fonts/quicksand.ttf',
   'js/app.js', 'js/catalog.js', 'js/map.js', 'js/nav.js', 'js/icons.js', 'js/offline.js', 'js/planner.js', 'js/store.js', 'js/util.js', 'js/weather.js',
@@ -38,7 +39,7 @@ self.addEventListener('message', (event) => { if (event.data === 'SKIP_WAITING')
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => n.startsWith('unm-') && n !== CACHE).map((n) => caches.delete(n)));
+    await Promise.all(names.filter((n) => n.startsWith('unm-') && n !== CACHE && n !== PHOTOS).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -56,8 +57,8 @@ async function networkFirst(request, fallback) {
   }
 }
 
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
+async function cacheFirst(request, name = CACHE) {
+  const cache = await caches.open(name);
   const hit = await cache.match(request);
   if (hit) return hit;
   const response = await fetch(request);
@@ -72,5 +73,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
   if (request.mode === 'navigate') event.respondWith(networkFirst(request, 'index.html'));
   else if (url.pathname.includes('/data/')) event.respondWith(networkFirst(request));
+  else if (url.pathname.includes('/img/g/')) event.respondWith(cacheFirst(request, PHOTOS));
   else event.respondWith(cacheFirst(request));
 });

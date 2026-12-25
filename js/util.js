@@ -36,6 +36,8 @@ export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
 export const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+/** Every usable photo of a place, the main one first. */
+export const photosOf = (place) => [place.photo, ...(Array.isArray(place.gallery) ? place.gallery : [])].filter((p) => p && safeImg(p.src));
 export const safeImg = (u) => (/^img\/[^\\:?#]+$/i.test(u || '') && !u.includes('..') ? u : '');
 
 export function haversineKm(a, b) {

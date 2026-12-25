@@ -386,7 +386,7 @@ dialog.add .filters { margin: 0 -1rem; padding-inline: 1rem; }
 }
 
 /* Swipe guide */
-.help { position: absolute; z-index: 20; top: .8rem; right: .8rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: linear-gradient(180deg, #fff, #dbe9f3); color: #062540; font: inherit; font-weight: 700; font-size: 1.2rem; box-shadow: 0 4px 0 #9ab4c8, 0 10px 18px -6px rgb(2 30 50 / .5); cursor: pointer; }
+.help { position: absolute; z-index: 20; top: 1.35rem; right: .8rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: linear-gradient(180deg, #fff, #dbe9f3); color: #062540; font: inherit; font-weight: 700; font-size: 1.2rem; box-shadow: 0 4px 0 #9ab4c8, 0 10px 18px -6px rgb(2 30 50 / .5); cursor: pointer; }
 .help:active { transform: translateY(3px); box-shadow: 0 1px 0 #9ab4c8; }
 dialog.coach { margin: auto; width: min(92vw, 400px); max-height: 94dvh; border-radius: 28px; padding: 1.1rem; }
 dialog.coach h2 { text-align: center; margin: 0; }
@@ -406,3 +406,15 @@ dialog.coach li p { margin: 0; font-size: .92rem; color: var(--muted); }
 .yes .coach-arrow { background: #9cf0e4; } .nope .coach-arrow { background: #ffc7bd; } .love .coach-arrow { background: #ffd23f; }
 @media (max-height: 620px) { .coach-demo { display: none; } }
 @media (prefers-reduced-motion: reduce) { .coach-card { animation: none; } }
+
+/* Photo gallery */
+.bars { position: absolute; z-index: 2; inset: .7rem 1.6rem auto; display: flex; gap: 5px; pointer-events: none; }
+.bars i { flex: 1; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .45); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
+.bars i.on { background: #fff; }
+.card-swipe:not(.top):not(.flying) .bars { opacity: 0; }
+.gallery { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.gallery::-webkit-scrollbar { display: none; }
+.gallery figure { position: relative; flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.photo-count { position: absolute; right: .8rem; bottom: .7rem; padding: .2rem .65rem; border-radius: 999px; background: rgb(1 22 26 / .72); color: #fff; font-size: .85rem; font-weight: 700; pointer-events: none; }
+.place-hero:has(.gallery) { height: min(42dvh, 340px); }
+.credit + .credit { margin-top: -.5rem; }
