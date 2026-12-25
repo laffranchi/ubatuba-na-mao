@@ -4,7 +4,9 @@ import { WHO_ICON, haptic, icon3d, weatherIcon } from '../icons.js';
 import { DAY_COLORS, createMap, drawTrip } from '../map.js';
 import { closeLayer, openLayer } from '../nav.js';
 import { offlineStatus } from '../offline.js';
+import { openFamily } from './family.js';
 import { openPicks } from './picks.js';
+import { matches } from '../family.js';
 import { isRainy, makeContext, needsDryDay, planTrip, rankDeck, reasonFor, scheduleDay } from '../planner.js';
 import { getTrip, persist } from '../store.js';
 import { countByFilter, matchesFilter, plain, toggleFilter } from '../filters.js';
@@ -123,6 +125,7 @@ export function renderTrip(root, id) {
         <span class="fan" aria-hidden="true">${peek.length === 3 ? peek.map((p) => thumb(p, 'fan-card')).join('') : icon3d('compass', 'hero-icon')}</span>
         <span class="discover-text"><strong>Descobrir lugares</strong><small>${picked ? `${plural(picked, 'escolhido', 'escolhidos')}. Continue deslizando.` : 'Deslize e diga o que você quer ver.'}</small></span><span class="chevron" aria-hidden="true">›</span></a>
       ${judged ? `<button type="button" class="btn ghost block my-picks" data-picks>${icon3d('heart')}Minhas escolhas (${judged})</button>` : ''}
+      <button type="button" class="btn ghost block my-picks" data-family>${icon3d('familia-grupo')}${trip.family?.length ? `Família: ${plural(matches(trip, data.places).filter((m) => m.everyone).length, 'match', 'matches')}` : 'Juntar lista da família'}</button>
       ${unplacedBlock()}
       <div class="stats">
         <div class="card">${icon3d('pin')}<strong>${places}</strong><small>${places === 1 ? 'lugar' : 'lugares'} no roteiro</small></div>
@@ -332,6 +335,7 @@ export function renderTrip(root, id) {
   grab.addEventListener('pointercancel', drop);
 
   $('.trip').addEventListener('click', (e) => {
+    if (e.target.closest('[data-family]')) { openFamily(root, trip, () => draw()); return; }
     if (e.target.closest('[data-picks]')) { openPicks(root, trip, data.places, () => draw()); return; }
     const t = e.target.closest('button');
     if (!t || t.closest('dialog')) return;

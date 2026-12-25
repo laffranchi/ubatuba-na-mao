@@ -446,3 +446,19 @@ dialog.picks .verdicts button[aria-pressed="true"] { border-color: var(--leaf); 
 .my-picks { margin: 0 0 1rem; } .my-picks .i3d { width: 28px; height: 28px; }
 .swipe .topbar h1 { font-size: clamp(1.1rem, 5.6vw, 1.7rem); }
 @media (max-width: 375px) { .swipe .topbar { gap: .4rem; } .swipe .topbar .btn { padding-inline: .8rem; } }
+
+/* Family */
+.fans { background: #9cf0e4; margin-right: .4rem; }
+dialog.family { height: 90dvh; }
+dialog.family h3 { margin: 1.2rem 0 .2rem; }
+dialog.family li { display: flex; gap: .8rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+dialog.family li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+dialog.family .members small { display: block; }
+dialog.family .members li button { width: auto; border: 0; padding: .4rem .9rem; }
+.send-list { display: grid; gap: .7rem; margin-top: .8rem; }
+.send-list label { display: grid; gap: .3rem; }
+.send-list input { min-height: 48px; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; }
+.votes { display: flex; flex-wrap: wrap; gap: .3rem .7rem; margin: .25rem 0 0; font-size: .88rem; }
+.votes span { display: inline-flex; align-items: center; gap: .25rem; }
+.votes .i3d { width: 20px; height: 20px; }
+.list-lines .i3d { width: 24px; height: 24px; margin-right: .4rem; }

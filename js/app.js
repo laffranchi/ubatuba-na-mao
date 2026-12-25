@@ -3,6 +3,7 @@ import { renderCreate } from './views/create.js';
 import { renderCredits } from './views/credits.js';
 import { renderHome } from './views/home.js';
 import { renderSwipe } from './views/swipe.js';
+import { renderList } from './views/family.js';
 import { renderShared } from './views/share.js';
 import { renderTrip } from './views/trip.js';
 import './install.js'; // must listen for beforeinstallprompt early
@@ -25,6 +26,7 @@ function route() {
   else if (page === 'trip' && sub === 'swipe') cleanup = renderSwipe(view, id);
   else if (page === 'trip') cleanup = renderTrip(view, id);
   else if (page === 's') cleanup = renderShared(view, id || '');
+  else if (page === 'l') cleanup = renderList(view, id || '');
   else if (page === 'credits') cleanup = renderCredits(view);
   else cleanup = renderHome(view);
   window.scrollTo(0, 0);

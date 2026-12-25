@@ -1,4 +1,5 @@
 // Pure, deterministic itinerary planner. No DOM, no clock, no randomness.
+import { familyScore, familyWants, wantsText } from './family.js';
 import { haversineKm, toMin } from './util.js';
 
 export const LUNCH_MIN = 60;
@@ -30,7 +31,7 @@ export function makeTravel(matrix) {
 
 export function interestScore(place, trip) {
   const tags = place.interests || [];
-  let score = 3 * (trip.interests || []).filter((i) => tags.includes(i)).length;
+  let score = familyScore(trip, place.id) + 3 * (trip.interests || []).filter((i) => tags.includes(i)).length;
   const has = (t) => tags.includes(t);
   if (trip.who === 'familia') score += (has('familia') ? 3 : 0) - (place.category === 'trilha' || has('aventura') ? 2 : 0);
   if (trip.who === 'casal') score += (has('relax') ? 2 : 0) + (place.category === 'mirante' ? 1 : 0);
@@ -52,6 +53,7 @@ export function makeContext({ places, matrix, trip }) {
     end: toMin(trip.dayEnd),
     lodging: trip.lodging ? { lat: trip.lodging.lat, lng: trip.lodging.lng } : null,
     swipes: trip.swipes || {},
+    family: trip.family || [],
   };
 }
 
@@ -71,7 +73,7 @@ export function scheduleDay(ids, ctx) {
 
   const leg = (to) => (here ? ctx.travel(here, to) : { km: 0, min: 0 });
 
-  const liked = (r) => ({ super: 3, like: 2, maybe: 1 }[ctx.swipes[r.id]] || 0);
+  const liked = (r) => ({ super: 3, like: 2, maybe: 1 }[ctx.swipes[r.id]] || (familyWants({ family: ctx.family }, r.id).length ? 1 : 0));
 
   const addLunch = () => {
     const used = new Set(ids);
@@ -275,6 +277,8 @@ export function reasonFor(id, { place, trip, weather, suggested, pinned }) {
   else if (trip.swipes?.[id] === 'maybe') parts.push('Você marcou talvez');
   else if (suggested) parts.push('Sugestão para completar o dia');
   else if (pinned) parts.push('Adicionado por você');
+  const fans = familyWants(trip, id);
+  if (fans.length) parts.push(wantsText(fans));
   if (isRainy(weather) && isIndoor(place)) parts.push('Boa opção para chuva');
   const match = (trip.interests || []).filter((i) => place.interests?.includes(i)).map((i) => INTEREST_LABEL[i]);
   if (match.length) parts.push(`Combina com ${match.join(' e ')}`);

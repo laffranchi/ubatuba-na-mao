@@ -37,6 +37,8 @@ async function pipe(bytes, stream, limit) {
   return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
+const shortVerdicts = (swipes) => Object.fromEntries(Object.entries(swipes || {}).map(([id, v]) => [id, v === 'super' ? 's' : v === 'like' ? 'l' : v === 'maybe' ? 'm' : 'd']));
+
 export async function encodeTrip(trip, { includeLodging = false, compress = typeof CompressionStream === 'function' } = {}) {
   const body = {
     v: 1,
@@ -44,12 +46,16 @@ export async function encodeTrip(trip, { includeLodging = false, compress = type
     t: [trip.dayStart, trip.dayEnd],
     w: trip.who,
     i: trip.interests || [],
-    s: Object.fromEntries(Object.entries(trip.swipes || {}).map(([id, v]) => [id, v === 'super' ? 's' : v === 'like' ? 'l' : v === 'maybe' ? 'm' : 'd'])),
+    s: shortVerdicts(trip.swipes),
     n: trip.pins || {},
     x: trip.removed || [],
     p: trip.plan ? trip.plan.days : null,
   };
   if (includeLodging && trip.lodging) body.l = [Number(trip.lodging.lat.toFixed(5)), Number(trip.lodging.lng.toFixed(5)), trip.lodging.region || null];
+  return pack(body, compress);
+}
+
+async function pack(body, compress) {
   const bytes = new TextEncoder().encode(JSON.stringify(body));
   return compress
     ? `z${toBase64Url(await pipe(bytes, new CompressionStream('deflate-raw'), MAX_JSON))}`
@@ -63,11 +69,7 @@ function validDate(s) {
 }
 const validTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
-/**
- * @param knownIds Set of place ids in the catalogue
- * @returns {{trip: object, dropped: number}} a trip without id
- */
-export async function decodeTrip(payload, knownIds) {
+async function unpack(payload) {
   if (typeof payload !== 'string' || payload.length < 2) fail('Link vazio.');
   if (payload.length > MAX_PAYLOAD) fail('Link grande demais.');
   const kind = payload[0];
@@ -83,6 +85,33 @@ export async function decodeTrip(payload, knownIds) {
   let body;
   try { body = JSON.parse(new TextDecoder().decode(bytes)); } catch { fail('Link incompleto ou alterado.'); }
   if (!isObject(body) || body.v !== 1) fail('Versão de link desconhecida.');
+  return body;
+}
+
+/** A nickname: one short line, no control or direction characters. */
+export const cleanName = (v) => (typeof v === 'string' ? [...v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('').trim() : '');
+const PERSON = /^[a-z0-9]{8,20}$/;
+
+/** Somebody's choices only: no dates, lodging or position. */
+export async function encodeList({ id, name, swipes }, { compress = typeof CompressionStream === 'function' } = {}) {
+  return pack({ v: 1, k: 'list', u: id, n: cleanName(name), s: shortVerdicts(swipes) }, compress);
+}
+
+export async function decodeList(payload, knownIds) {
+  const body = await unpack(payload);
+  const name = cleanName(body.n);
+  if (body.k !== 'list' || !name || typeof body.u !== 'string' || !PERSON.test(body.u)) fail('Este link não é de uma lista.');
+  const swipes = Object.fromEntries((isObject(body.s) ? Object.entries(body.s) : []).filter(([id, v]) => Object.hasOwn(VERDICT, v) && ID.test(id) && knownIds.has(id)).map(([id, v]) => [id, VERDICT[v]]));
+  if (!Object.keys(swipes).length) fail('Esta lista está vazia.');
+  return { id: body.u, name, swipes };
+}
+
+/**
+ * @param knownIds Set of place ids in the catalogue
+ * @returns {{trip: object, dropped: number}} a trip without id
+ */
+export async function decodeTrip(payload, knownIds) {
+  const body = await unpack(payload);
 
   const [first, count] = Array.isArray(body.d) ? body.d : [];
   if (!validDate(first) || !Number.isInteger(count) || count < 1 || count > MAX_DAYS) fail('Datas inválidas.');

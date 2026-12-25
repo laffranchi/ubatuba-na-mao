@@ -1,6 +1,7 @@
 import { REGION, categoryOf, data } from '../catalog.js';
 import { haptic, icon3d } from '../icons.js';
 import { FILTERS, cleanSelection, countByFilter, fullDeck, matchesFilter, toggleFilter } from '../filters.js';
+import { familyWants, wantsText } from '../family.js';
 import { isOpen, queue, settle } from '../picks.js';
 import { getTrip, persist } from '../store.js';
 import { esc, fmtDur, photosOf, plural, shortName } from '../util.js';
@@ -16,7 +17,7 @@ const FLICK = 0.55; // px per ms
 const DIRECTION = { dislike: [-1, 0], like: [1, 0], super: [0, -1], maybe: [0, 1] };
 const STAMP = { dislike: 'nope', like: 'yes', super: 'love', maybe: 'maybe' };
 
-function cardHtml(place, again) {
+function cardHtml(place, again, fans) {
   const c = categoryOf(place);
   const photos = photosOf(place);
   const src = photos[0]?.src;
@@ -28,6 +29,7 @@ function cardHtml(place, again) {
     ${photos.length > 1 ? `<div class="bars" aria-hidden="true">${photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     <div class="caption">
       ${again ? `<p class="again">${icon3d('thinking')}Você marcou talvez. E agora?</p>` : ''}
+      ${fans.length ? `<p class="again fans">${icon3d('heart')}${esc(wantsText(fans))}</p>` : ''}
       <p class="pills"><span>${icon3d(c.icon)}${esc(c.label)}</span><span>${esc(REGION[place.region] || place.region)}</span><span>${fmtDur(place.durationMin)}</span>${ratingBadge(place)}</p>
       <h2>${nameHtml(place)}</h2>
       <button type="button" class="btn glass" data-details>Ver detalhes</button>
@@ -89,7 +91,7 @@ export function renderSwipe(root, id) {
     card.className = 'card-swipe';
     card.style.setProperty('--c1', c.colors[0]);
     card.style.setProperty('--c2', c.colors[1]);
-    card.innerHTML = cardHtml(place, trip.swipes[place.id] === 'maybe');
+    card.innerHTML = cardHtml(place, trip.swipes[place.id] === 'maybe', familyWants(trip, place.id));
     hideBrokenImages(card);
     drag(card, place);
     return card;
