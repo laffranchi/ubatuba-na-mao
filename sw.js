@@ -1,5 +1,5 @@
 // Bump VERSION whenever a shell file changes.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = `unm-${VERSION}`;
 const PHOTOS = 'unm-photos'; // extra photos survive updates; their files never change name
 const SHELL = [
