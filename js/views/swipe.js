@@ -4,6 +4,7 @@ import { FILTERS, cleanSelection, countByFilter, fullDeck, matchesFilter, toggle
 import { getTrip, persist } from '../store.js';
 import { esc, fmtDur, plural, safeImg, shortName } from '../util.js';
 import { chipsHtml, paintChips } from './chips.js';
+import { guideSeen, openGuide } from './coach.js';
 import { hideBrokenImages, nameHtml } from './common.js';
 import { openPlace, ratingBadge } from './place.js';
 
@@ -49,7 +50,8 @@ export function renderSwipe(root, id) {
     ${chipsHtml()}
     <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0"><i></i></div>
     <p class="count" id="count" aria-live="polite"></p>
-    <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}</div></div>
+    <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}</div>
+      <button type="button" class="help" data-help aria-label="Como escolher os lugares">?</button></div>
     <div class="actions">
       <button type="button" class="round small-round" data-act="undo" aria-label="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></svg></button>
       <button type="button" class="round nope" data-act="dislike" aria-label="Não quero (seta esquerda)">${icon3d('cross')}</button>
@@ -295,6 +297,7 @@ export function renderSwipe(root, id) {
       root.querySelector(`[data-filter="${go}"]`).focus();
       return;
     }
+    if (e.target.closest('[data-help]')) { openGuide(root); return; }
     if (!e.target.closest('[data-details]')) return;
     openPlace(root, pending()[0], { trip });
   });
@@ -311,6 +314,7 @@ export function renderSwipe(root, id) {
   };
   document.addEventListener('keydown', onKey);
   sync();
+  if (!guideSeen()) openGuide(root);
   // A remembered choice further down the row must be visible.
   const row = root.querySelector('.filters');
   const chosen = filter.length && row.querySelector(`[data-filter="${filter[0]}"]`);

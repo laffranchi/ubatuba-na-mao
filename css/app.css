@@ -384,3 +384,25 @@ dialog.add .filters { margin: 0 -1rem; padding-inline: 1rem; }
   .swipe .actions { padding-bottom: max(.6rem, env(safe-area-inset-bottom)); }
   .swipe .filters { padding-bottom: .35rem; }
 }
+
+/* Swipe guide */
+.help { position: absolute; z-index: 20; top: .8rem; right: .8rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: linear-gradient(180deg, #fff, #dbe9f3); color: #062540; font: inherit; font-weight: 700; font-size: 1.2rem; box-shadow: 0 4px 0 #9ab4c8, 0 10px 18px -6px rgb(2 30 50 / .5); cursor: pointer; }
+.help:active { transform: translateY(3px); box-shadow: 0 1px 0 #9ab4c8; }
+dialog.coach { margin: auto; width: min(92vw, 400px); max-height: 94dvh; border-radius: 28px; padding: 1.1rem; }
+dialog.coach h2 { text-align: center; margin: 0; }
+.coach-demo { height: 118px; display: grid; place-items: center; overflow: hidden; }
+.coach-card { width: 72px; height: 92px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(160deg, #00c2c7, #00707c); box-shadow: 0 5px 0 #004f58, 0 14px 22px -8px rgb(0 60 80 / .6); transform-origin: 50% 110%; animation: coach 5.4s ease-in-out infinite; }
+.coach-card img { width: 46px; height: 46px; }
+@keyframes coach {
+  0%, 8%, 28%, 38%, 58%, 68%, 90%, 100% { transform: none; }
+  16%, 22% { transform: translateX(92px) rotate(16deg); }
+  46%, 52% { transform: translateX(-92px) rotate(-16deg); }
+  76%, 84% { transform: translateY(-34px); }
+}
+dialog.coach li { display: flex; align-items: center; gap: .65rem; padding: .55rem 0; }
+dialog.coach li img { width: 38px; height: 38px; flex: none; }
+dialog.coach li p { margin: 0; font-size: .92rem; color: var(--muted); }
+.coach-arrow { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1.2rem; color: #062540; }
+.yes .coach-arrow { background: #9cf0e4; } .nope .coach-arrow { background: #ffc7bd; } .love .coach-arrow { background: #ffd23f; }
+@media (max-height: 620px) { .coach-demo { display: none; } }
+@media (prefers-reduced-motion: reduce) { .coach-card { animation: none; } }
