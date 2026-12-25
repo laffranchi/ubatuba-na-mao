@@ -6,7 +6,7 @@ import { persist } from '../store.js';
 import { esc, shortName } from '../util.js';
 import { hideBrokenImages, nameHtml, thumb } from './common.js';
 
-const GROUPS = [['super', 'star', 'Quero muito'], ['like', 'heart', 'Quero ir'], ['dislike', 'cross', 'Não quero']];
+const GROUPS = [['super', 'star', 'Quero muito'], ['like', 'heart', 'Quero ir'], ['maybe', 'thinking', 'Talvez'], ['dislike', 'cross', 'Não quero']];
 
 export function openPicks(root, trip, places, onChange) {
   if (root.querySelector('dialog.picks')) return;

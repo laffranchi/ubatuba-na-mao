@@ -8,7 +8,7 @@ export const MAX_DAYS = 10;
 export const BOUNDS = { latMin: -23.62, latMax: -23.18, lngMin: -45.35, lngMax: -44.68 };
 const WHO = ['sozinho', 'casal', 'familia', 'amigos'];
 const INTERESTS = ['natureza', 'cultura', 'comida', 'aventura', 'relax', 'familia'];
-const VERDICT = { s: 'super', l: 'like', d: 'dislike' };
+const VERDICT = { s: 'super', l: 'like', m: 'maybe', d: 'dislike' };
 const ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 export class ShareError extends Error {}
@@ -44,7 +44,7 @@ export async function encodeTrip(trip, { includeLodging = false, compress = type
     t: [trip.dayStart, trip.dayEnd],
     w: trip.who,
     i: trip.interests || [],
-    s: Object.fromEntries(Object.entries(trip.swipes || {}).map(([id, v]) => [id, v === 'super' ? 's' : v === 'like' ? 'l' : 'd'])),
+    s: Object.fromEntries(Object.entries(trip.swipes || {}).map(([id, v]) => [id, v === 'super' ? 's' : v === 'like' ? 'l' : v === 'maybe' ? 'm' : 'd'])),
     n: trip.pins || {},
     x: trip.removed || [],
     p: trip.plan ? trip.plan.days : null,

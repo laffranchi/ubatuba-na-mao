@@ -4,6 +4,7 @@ import { WHO_ICON, haptic, icon3d, weatherIcon } from '../icons.js';
 import { DAY_COLORS, createMap, drawTrip } from '../map.js';
 import { closeLayer, openLayer } from '../nav.js';
 import { offlineStatus } from '../offline.js';
+import { openPicks } from './picks.js';
 import { isRainy, makeContext, needsDryDay, planTrip, rankDeck, reasonFor, scheduleDay } from '../planner.js';
 import { getTrip, persist } from '../store.js';
 import { countByFilter, matchesFilter, plain, toggleFilter } from '../filters.js';
@@ -114,12 +115,14 @@ export function renderTrip(root, id) {
     const sched = schedules();
     const places = [...inPlan()].length;
     const km = sched.reduce((s, d) => s + d.km, 0);
-    const picked = Object.values(trip.swipes).filter((v) => v !== 'dislike').length;
+    const picked = Object.values(trip.swipes).filter((v) => v === 'like' || v === 'super').length;
+    const judged = Object.keys(trip.swipes).filter((k) => data.byId.has(k)).length;
     const peek = rankDeck(data.places, trip).filter((p) => !trip.swipes[p.id] && p.photo).slice(0, 3);
     return `
       <a class="card discover" href="#/trip/${esc(trip.id)}/swipe">
         <span class="fan" aria-hidden="true">${peek.length === 3 ? peek.map((p) => thumb(p, 'fan-card')).join('') : icon3d('compass', 'hero-icon')}</span>
         <span class="discover-text"><strong>Descobrir lugares</strong><small>${picked ? `${plural(picked, 'escolhido', 'escolhidos')}. Continue deslizando.` : 'Deslize e diga o que você quer ver.'}</small></span><span class="chevron" aria-hidden="true">›</span></a>
+      ${judged ? `<button type="button" class="btn ghost block my-picks" data-picks>${icon3d('heart')}Minhas escolhas (${judged})</button>` : ''}
       ${unplacedBlock()}
       <div class="stats">
         <div class="card">${icon3d('pin')}<strong>${places}</strong><small>${places === 1 ? 'lugar' : 'lugares'} no roteiro</small></div>
@@ -329,6 +332,7 @@ export function renderTrip(root, id) {
   grab.addEventListener('pointercancel', drop);
 
   $('.trip').addEventListener('click', (e) => {
+    if (e.target.closest('[data-picks]')) { openPicks(root, trip, data.places, () => draw()); return; }
     const t = e.target.closest('button');
     if (!t || t.closest('dialog')) return;
     if (t.classList.contains('handle')) {

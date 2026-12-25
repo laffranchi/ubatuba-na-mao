@@ -71,7 +71,7 @@ export function scheduleDay(ids, ctx) {
 
   const leg = (to) => (here ? ctx.travel(here, to) : { km: 0, min: 0 });
 
-  const liked = (r) => ({ super: 2, like: 1 }[ctx.swipes[r.id]] || 0);
+  const liked = (r) => ({ super: 3, like: 2, maybe: 1 }[ctx.swipes[r.id]] || 0);
 
   const addLunch = () => {
     const used = new Set(ids);
@@ -238,7 +238,9 @@ export function planTrip({ places, matrix, trip, weather = {} }) {
   for (const p of dryFirst(likes)) if (!placed.has(p.id) && !insert(p)) leftOut.push(p.id);
 
   const suggested = [];
-  const open = attractions.filter((p) => !swipes[p.id]);
+  // "Maybe" fills what is left of a day, ahead of our own suggestions.
+  const maybe = (p) => swipes[p.id] === 'maybe';
+  const open = attractions.filter((p) => !swipes[p.id] || maybe(p));
   const count = (i) => days[i].filter((id) => ctx.byId.get(id).category !== 'comida').length;
   const tried = days.map(() => new Set());
   // Round robin so that one day cannot take every good suggestion.
@@ -246,7 +248,7 @@ export function planTrip({ places, matrix, trip, weather = {} }) {
     for (const i of dayOrder) {
       while (count(i) <= round) {
         const c = center(i);
-        const rank = (p) => score(p)
+        const rank = (p) => score(p) + (maybe(p) ? 500 : 0)
           - (c === null ? 0 : Math.abs(coastPos(p) - c) / 3)
           + (mixedWeather && isIndoor(p) === rainy[i] ? (rainy[i] ? 100 : 20) : 0)
           - (rainy[i] && needsDryDay(p) ? 1000 : 0);
@@ -258,7 +260,7 @@ export function planTrip({ places, matrix, trip, weather = {} }) {
         if (!option) continue;
         days[i] = option.ids;
         placed.add(next.id);
-        suggested.push(next.id);
+        if (!maybe(next)) suggested.push(next.id);
       }
     }
   }
@@ -270,6 +272,7 @@ export function reasonFor(id, { place, trip, weather, suggested, pinned }) {
   const parts = [];
   if (trip.swipes?.[id] === 'super') parts.push('Você marcou como imperdível');
   else if (trip.swipes?.[id] === 'like') parts.push('Você marcou que quer ir');
+  else if (trip.swipes?.[id] === 'maybe') parts.push('Você marcou talvez');
   else if (suggested) parts.push('Sugestão para completar o dia');
   else if (pinned) parts.push('Adicionado por você');
   if (isRainy(weather) && isIndoor(place)) parts.push('Boa opção para chuva');

@@ -18,6 +18,7 @@ export function openGuide(root) {
     <div class="coach-demo" aria-hidden="true"><div class="coach-card">${icon3d('praia')}</div></div>
     <ul>
       ${row('yes', '→', 'heart', 'Para a direita: quero ir', 'Entra no roteiro, se couber nos seus dias.')}
+      ${row('maybe', '↓', 'thinking', 'Para baixo: talvez', 'Volta no fim da fila para você decidir.')}
       ${row('nope', '←', 'cross', 'Para a esquerda: não quero', 'Fica fora do roteiro.')}
       ${row('love', '↑', 'star', 'Para cima: quero muito', 'Passa na frente dos outros na hora de montar.')}
     </ul>

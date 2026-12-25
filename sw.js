@@ -1,5 +1,5 @@
 // Bump VERSION whenever a shell file changes.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = `unm-${VERSION}`;
 const PHOTOS = 'unm-photos'; // extra photos survive updates; their files never change name
 const SHELL = [
@@ -59,7 +59,7 @@ async function networkFirst(request, fallback) {
 
 async function cacheFirst(request, name = CACHE) {
   const cache = await caches.open(name);
-  const hit = await cache.match(request);
+  const hit = (await cache.match(request)) || (await caches.match(request));
   if (hit) return hit;
   const response = await fetch(request);
   if (response.ok) await cache.put(request, response.clone());

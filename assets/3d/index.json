@@ -158,5 +158,9 @@
  "clock": {
   "file": "assets/3d/clock.png",
   "emoji": "Alarm clock"
+ },
+ "thinking": {
+  "file": "assets/3d/thinking.png",
+  "emoji": "Thinking face"
  }
 }

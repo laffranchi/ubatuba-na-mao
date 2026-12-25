@@ -1,6 +1,7 @@
 import { REGION, categoryOf, data } from '../catalog.js';
 import { haptic, icon3d } from '../icons.js';
 import { FILTERS, cleanSelection, countByFilter, fullDeck, matchesFilter, toggleFilter } from '../filters.js';
+import { isOpen, queue, settle } from '../picks.js';
 import { getTrip, persist } from '../store.js';
 import { esc, fmtDur, photosOf, plural, shortName } from '../util.js';
 import { chipsHtml, paintChips } from './chips.js';
@@ -10,11 +11,12 @@ import { openPicks } from './picks.js';
 import { openPlace, ratingBadge } from './place.js';
 
 const THRESHOLD_X = 90;
-const THRESHOLD_UP = 100;
+const THRESHOLD_Y = 100;
 const FLICK = 0.55; // px per ms
-const DIRECTION = { dislike: [-1, 0], like: [1, 0], super: [0, -1] };
+const DIRECTION = { dislike: [-1, 0], like: [1, 0], super: [0, -1], maybe: [0, 1] };
+const STAMP = { dislike: 'nope', like: 'yes', super: 'love', maybe: 'maybe' };
 
-function cardHtml(place) {
+function cardHtml(place, again) {
   const c = categoryOf(place);
   const photos = photosOf(place);
   const src = photos[0]?.src;
@@ -25,6 +27,7 @@ function cardHtml(place) {
     <div class="gloss"></div>
     ${photos.length > 1 ? `<div class="bars" aria-hidden="true">${photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     <div class="caption">
+      ${again ? `<p class="again">${icon3d('thinking')}Você marcou talvez. E agora?</p>` : ''}
       <p class="pills"><span>${icon3d(c.icon)}${esc(c.label)}</span><span>${esc(REGION[place.region] || place.region)}</span><span>${fmtDur(place.durationMin)}</span>${ratingBadge(place)}</p>
       <h2>${nameHtml(place)}</h2>
       <button type="button" class="btn glass" data-details>Ver detalhes</button>
@@ -43,7 +46,7 @@ export function renderSwipe(root, id) {
   const cards = new Map(); // place id -> element currently in the stack
   const timers = new Set();
   const back = `#/trip/${trip.id}`;
-  const pending = () => [...fronts, ...deck.filter((p) => !fronts.includes(p))].filter((p) => !trip.swipes[p.id]);
+  const pending = () => [...fronts.filter((p) => isOpen(trip, p.id)), ...queue(trip, deck).filter((p) => !fronts.includes(p))];
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
 
   root.innerHTML = `<div class="swipe">
@@ -53,15 +56,16 @@ export function renderSwipe(root, id) {
     ${chipsHtml()}
     <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0"><i></i></div>
     <p class="count" id="count" aria-live="polite"></p>
-    <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}</div>
+    <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}${icon3d('thinking', 'stamp maybe')}</div>
       <button type="button" class="help" data-help aria-label="Como escolher os lugares">?</button></div>
     <div class="actions">
       <button type="button" class="round small-round" data-act="undo" aria-label="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></svg></button>
       <button type="button" class="round nope" data-act="dislike" aria-label="Não quero (seta esquerda)">${icon3d('cross')}</button>
+      <button type="button" class="round maybe" data-act="maybe" aria-label="Talvez (seta para baixo)">${icon3d('thinking')}</button>
       <button type="button" class="round love" data-act="super" aria-label="Quero muito (seta para cima)">${icon3d('star')}</button>
       <button type="button" class="round yes" data-act="like" aria-label="Quero (seta direita)">${icon3d('heart')}</button>
     </div>
-    <p class="sr-only">Arraste o cartão: esquerda não quero, direita quero, para cima quero muito.</p>
+    <p class="sr-only">Arraste o cartão: esquerda não quero, direita quero, para cima quero muito, para baixo talvez.</p>
   </div>`;
   const deckEl = root.querySelector('#deck');
   const button = (verdict) => root.querySelector(`[data-act="${verdict}"]`);
@@ -85,23 +89,23 @@ export function renderSwipe(root, id) {
     card.className = 'card-swipe';
     card.style.setProperty('--c1', c.colors[0]);
     card.style.setProperty('--c2', c.colors[1]);
-    card.innerHTML = cardHtml(place);
+    card.innerHTML = cardHtml(place, trip.swipes[place.id] === 'maybe');
     hideBrokenImages(card);
     drag(card, place);
     return card;
   }
 
   function header() {
-    const left = deck.filter((p) => !trip.swipes[p.id]).length;
+    const left = deck.filter((p) => isOpen(trip, p.id)).length;
     const seen = deck.length - left;
     root.querySelector('#count').textContent = `${Math.min(seen + 1, deck.length)} de ${deck.length}`;
     root.querySelector('.progress i').style.transform = `scaleX(${deck.length ? seen / deck.length : 1})`;
     root.querySelector('.progress').setAttribute('aria-valuemax', String(deck.length));
     root.querySelector('.progress').setAttribute('aria-valuenow', String(seen));
     root.querySelector('#likes').textContent = String(all.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length);
-    paintChips(root, filter, countByFilter(all.filter((p) => !trip.swipes[p.id])), 'por ver');
+    paintChips(root, filter, countByFilter(all.filter((p) => isOpen(trip, p.id))), 'por ver');
     button('undo').disabled = !history.length;
-    for (const v of ['dislike', 'super', 'like']) button(v).disabled = !pending().length;
+    for (const v of Object.keys(DIRECTION)) button(v).disabled = !pending().length;
   }
 
   function sync() {
@@ -128,7 +132,7 @@ export function renderSwipe(root, id) {
 
   function celebrate() {
     const picks = all.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length;
-    const open = countByFilter(all.filter((p) => !trip.swipes[p.id]));
+    const open = countByFilter(all.filter((p) => isOpen(trip, p.id)));
     const names = ['heart', 'star', 'sparkles', 'wave', 'tropical-fish'];
     const confetti = reduced.matches || open.tudo ? '' : Array.from({ length: 22 }, (_, i) => `<span class="confetti" style="left:${(i * 37) % 92}%;animation-delay:${(i % 8) * 0.09}s;animation-duration:${1.6 + (i % 5) * 0.25}s">${icon3d(names[i % names.length])}</span>`).join('');
     const others = FILTERS.filter((f) => open[f.id]);
@@ -152,11 +156,12 @@ export function renderSwipe(root, id) {
   }
 
   function feedback(card, dx, dy) {
-    const up = -dy > Math.abs(dx);
+    const vertical = Math.abs(dy) > Math.abs(dx);
     const amount = {
-      nope: up ? 0 : Math.max(0, -dx / THRESHOLD_X),
-      yes: up ? 0 : Math.max(0, dx / THRESHOLD_X),
-      love: up ? Math.max(0, -dy / THRESHOLD_UP) : 0,
+      nope: vertical ? 0 : Math.max(0, -dx / THRESHOLD_X),
+      yes: vertical ? 0 : Math.max(0, dx / THRESHOLD_X),
+      love: vertical ? Math.max(0, -dy / THRESHOLD_Y) : 0,
+      maybe: vertical ? Math.max(0, dy / THRESHOLD_Y) : 0,
     };
     for (const [name, raw] of Object.entries(amount)) {
       const v = Math.min(1, raw);
@@ -164,7 +169,7 @@ export function renderSwipe(root, id) {
       stamp.style.opacity = String(v);
       stamp.style.transform = `translate(-50%, -50%) scale(${0.35 + v * 0.75}) rotate(${(1 - v) * -18}deg)`;
     }
-    for (const [verdict, name] of [['dislike', 'nope'], ['like', 'yes'], ['super', 'love']]) {
+    for (const [verdict, name] of Object.entries(STAMP)) {
       button(verdict).style.scale = String(1 + Math.min(1, amount[name]) * 0.18);
     }
   }
@@ -183,7 +188,10 @@ export function renderSwipe(root, id) {
     const place = pending()[0];
     const card = place && cards.get(place.id);
     if (!card) return;
-    history.push({ id: place.id, verdict });
+    const before = trip.swipes[place.id];
+    history.push({ id: place.id, verdict, before });
+    settle(trip, place.id, verdict === 'maybe' && before === 'maybe');
+    fronts = fronts.filter((p) => p !== place);
     trip.swipes[place.id] = verdict;
     trip.swipedAt = { ...trip.swipedAt, [place.id]: Date.now() }; // for a future sync between phones
     if (verdict !== 'dislike') trip.removed = (trip.removed || []).filter((x) => x !== place.id);
@@ -202,7 +210,7 @@ export function renderSwipe(root, id) {
     const drift = from || { dx: 0, dy: 0 };
     if (reduced.matches) card.remove();
     else {
-      card.style.transform = `translate3d(${x ? x * deckEl.clientWidth * 1.5 : drift.dx}px, ${y ? -deckEl.clientHeight * 1.4 : drift.dy * 1.6}px, 0) rotate(${x * 24}deg)`;
+      card.style.transform = `translate3d(${x ? x * deckEl.clientWidth * 1.5 : drift.dx}px, ${y ? y * deckEl.clientHeight * 1.4 : drift.dy * 1.6}px, 0) rotate(${x * 24}deg)`;
       card.style.opacity = '0';
       later(() => card.remove(), 420);
     }
@@ -212,7 +220,9 @@ export function renderSwipe(root, id) {
   function undo() {
     const last = history.pop();
     if (!last) return;
-    delete trip.swipes[last.id];
+    if (last.before) trip.swipes[last.id] = last.before;
+    else delete trip.swipes[last.id];
+    settle(trip, last.id, false);
     trip.swipedAt = { ...trip.swipedAt, [last.id]: Date.now() };
     const back = data.byId.get(last.id);
     fronts = [back, ...fronts.filter((p) => p !== back)];
@@ -283,8 +293,9 @@ export function renderSwipe(root, id) {
         const span = Math.max(16, e.timeStamp - first.t);
         const vx = (e.clientX - first.x) / span;
         const vy = (e.clientY - first.y) / span;
-        const vertical = -dy > Math.abs(dx);
-        if (vertical && (-dy > THRESHOLD_UP || (vy < -FLICK && -dy > 40))) return decide('super', { dx, dy });
+        const vertical = Math.abs(dy) > Math.abs(dx);
+        if (vertical && (-dy > THRESHOLD_Y || (vy < -FLICK && -dy > 40))) return decide('super', { dx, dy });
+        if (vertical && (dy > THRESHOLD_Y || (vy > FLICK && dy > 40))) return decide('maybe', { dx, dy });
         if (!vertical && (dx > THRESHOLD_X || (vx > FLICK && dx > 30))) return decide('like', { dx, dy });
         if (Math.hypot(dx, dy) < 8) {
           const box = card.getBoundingClientRect();
@@ -343,7 +354,7 @@ export function renderSwipe(root, id) {
   });
   const onKey = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || root.querySelector('dialog[open]') || e.target.closest?.('.filters')) return;
-    const verdict = { ArrowLeft: 'dislike', ArrowRight: 'like', ArrowUp: 'super' }[e.key];
+    const verdict = { ArrowLeft: 'dislike', ArrowRight: 'like', ArrowUp: 'super', ArrowDown: 'maybe' }[e.key];
     if (verdict) { e.preventDefault(); decide(verdict); }
     else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
   };
