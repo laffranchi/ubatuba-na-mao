@@ -21,7 +21,7 @@ export function openGuide(root) {
       ${row('nope', '←', 'cross', 'Para a esquerda: não quero', 'Fica fora do roteiro.')}
       ${row('love', '↑', 'star', 'Para cima: quero muito', 'Passa na frente dos outros na hora de montar.')}
     </ul>
-    <p class="small muted">Toque na foto para ver outras. Os botões embaixo fazem o mesmo que arrastar, e a setinha desfaz.</p>
+    <p class="small muted">Toque na foto para ver outras. Os botões embaixo fazem o mesmo que arrastar, e a setinha desfaz. Para mudar uma escolha antiga, toque no coração lá em cima.</p>
     <button type="button" class="btn primary block" data-close>Entendi</button>`;
   root.append(dialog);
   dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) closeLayer(); });

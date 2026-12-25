@@ -1,11 +1,11 @@
 // Bump VERSION whenever a shell file changes.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `unm-${VERSION}`;
 const PHOTOS = 'unm-photos'; // extra photos survive updates; their files never change name
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css', 'assets/fonts/quicksand.ttf',
   'js/app.js', 'js/catalog.js', 'js/map.js', 'js/nav.js', 'js/icons.js', 'js/offline.js', 'js/planner.js', 'js/store.js', 'js/util.js', 'js/weather.js',
-  'js/filters.js', 'js/views/chips.js', 'js/geo.js', 'js/views/position.js', 'js/insights.js', 'js/install.js', 'js/links.js', 'js/share.js', 'js/toast.js', 'js/update.js',
+  'js/filters.js', 'js/picks.js', 'js/views/picks.js', 'js/views/chips.js', 'js/geo.js', 'js/views/position.js', 'js/insights.js', 'js/install.js', 'js/links.js', 'js/share.js', 'js/toast.js', 'js/update.js',
   'js/views/place.js', 'js/views/share.js', 'js/views/common.js', 'js/views/coach.js', 'js/views/create.js', 'js/views/credits.js', 'js/views/home.js', 'js/views/swipe.js', 'js/views/trip.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',

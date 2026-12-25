@@ -6,6 +6,7 @@ import { esc, fmtDur, photosOf, plural, shortName } from '../util.js';
 import { chipsHtml, paintChips } from './chips.js';
 import { guideSeen, openGuide } from './coach.js';
 import { hideBrokenImages, nameHtml } from './common.js';
+import { openPicks } from './picks.js';
 import { openPlace, ratingBadge } from './place.js';
 
 const THRESHOLD_X = 90;
@@ -47,7 +48,7 @@ export function renderSwipe(root, id) {
 
   root.innerHTML = `<div class="swipe">
     <header class="topbar"><a class="icon-btn" href="${esc(back)}" data-up aria-label="Voltar">←</a><h1>Descobrir</h1>
-      <span class="likes" aria-label="Lugares escolhidos">${icon3d('heart')}<b id="likes">0</b></span>
+      <button type="button" class="likes" data-picks aria-label="Minhas escolhas: ver e mudar">${icon3d('heart')}<b id="likes">0</b></button>
       <a class="btn secondary small-btn" href="${esc(back)}" data-up>Concluir</a></header>
     ${chipsHtml()}
     <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0"><i></i></div>
@@ -122,7 +123,7 @@ export function renderSwipe(root, id) {
     });
     header();
     if (next.length) deckEl.querySelector('.done')?.remove();
-    else if (!deckEl.querySelector('.done')) celebrate();
+    else { deckEl.querySelector('.done')?.remove(); celebrate(); }
   }
 
   function celebrate() {
@@ -135,6 +136,7 @@ export function renderSwipe(root, id) {
       <h2>${open.tudo ? 'Acabou nesta categoria' : 'Você viu tudo!'}</h2><p>${plural(picks, 'lugar escolhido', 'lugares escolhidos')}.</p>
       ${open.tudo ? `<p class="muted">Quer ver outra coisa?</p><div class="others">${others.map((f) => `<button type="button" class="btn ghost small-btn" data-go="${f.id}">${icon3d(f.icon)}${esc(f.label)} (${open[f.id]})</button>`).join('')}
         <button type="button" class="btn ghost small-btn" data-go="tudo">${icon3d('sparkles')}Ver tudo (${open.tudo})</button></div>` : ''}
+      <button type="button" class="btn ghost small-btn" data-picks>Rever minhas escolhas</button>
       <a class="btn primary" href="${esc(back)}" data-up>Ver meu roteiro</a></div>`);
     haptic([30, 50, 30, 50, 60]);
   }
@@ -326,6 +328,13 @@ export function renderSwipe(root, id) {
     if (e.target.closest('[data-help]')) { openGuide(root); return; }
     if (!e.target.closest('[data-details]')) return;
     openPlace(root, pending()[0], { trip });
+  });
+  root.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-picks]')) return;
+    openPicks(root, trip, all, (changed) => {
+      for (let i = history.length - 1; i >= 0; i -= 1) if (history[i].id === changed) history.splice(i, 1);
+      sync();
+    });
   });
   root.querySelector('.actions').addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;

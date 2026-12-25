@@ -418,3 +418,16 @@ dialog.coach li p { margin: 0; font-size: .92rem; color: var(--muted); }
 .photo-count { position: absolute; right: .8rem; bottom: .7rem; padding: .2rem .65rem; border-radius: 999px; background: rgb(1 22 26 / .72); color: #fff; font-size: .85rem; font-weight: 700; pointer-events: none; }
 .place-hero:has(.gallery) { height: min(42dvh, 340px); }
 .credit + .credit { margin-top: -.5rem; }
+
+/* My choices */
+button.likes { padding: 0 .75rem 0 .45rem; border: 0; border-radius: 999px; background: var(--surface); color: inherit; box-shadow: var(--shadow); cursor: pointer; }
+dialog.picks { height: 88dvh; }
+dialog.picks h3 { display: flex; align-items: center; gap: .5rem; margin: 1.1rem 0 .2rem; }
+dialog.picks h3 .i3d { width: 28px; height: 28px; }
+dialog.picks li { display: flex; gap: .8rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+dialog.picks li > div { flex: 1; min-width: 0; }
+.verdicts { display: flex; gap: .45rem; margin-top: .35rem; }
+dialog.picks .verdicts button { display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+dialog.picks .verdicts button[aria-pressed="false"] .i3d { opacity: .45; filter: grayscale(.7); }
+dialog.picks .verdicts button[aria-pressed="true"] { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--surface)); }
+.verdicts .i3d { width: 26px; height: 26px; }
