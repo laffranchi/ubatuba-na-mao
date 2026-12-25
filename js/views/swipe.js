@@ -1,8 +1,9 @@
 import { REGION, categoryOf, data } from '../catalog.js';
 import { haptic, icon3d } from '../icons.js';
-import { rankDeck } from '../planner.js';
+import { FILTERS, cleanSelection, countByFilter, fullDeck, matchesFilter, toggleFilter } from '../filters.js';
 import { getTrip, persist } from '../store.js';
 import { esc, fmtDur, plural, safeImg, shortName } from '../util.js';
+import { chipsHtml, paintChips } from './chips.js';
 import { hideBrokenImages, nameHtml } from './common.js';
 import { openPlace, ratingBadge } from './place.js';
 
@@ -30,19 +31,23 @@ export function renderSwipe(root, id) {
   const trip = getTrip(id);
   if (!trip) { location.replace('#/'); return undefined; }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const deck = rankDeck(data.places, trip);
+  const all = fullDeck(data.places, trip);
+  let filter = cleanSelection(trip.filter);
+  let deck = all.filter((p) => matchesFilter(p, filter));
+  let fronts = []; // places brought back by undo stay on top, even outside the filter
   const history = [];
   const cards = new Map(); // place id -> element currently in the stack
   const timers = new Set();
   const back = `#/trip/${trip.id}`;
-  const pending = () => deck.filter((p) => !trip.swipes[p.id]);
+  const pending = () => [...fronts, ...deck.filter((p) => !fronts.includes(p))].filter((p) => !trip.swipes[p.id]);
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
 
   root.innerHTML = `<div class="swipe">
     <header class="topbar"><a class="icon-btn" href="${esc(back)}" data-up aria-label="Voltar">←</a><h1>Descobrir</h1>
       <span class="likes" aria-label="Lugares escolhidos">${icon3d('heart')}<b id="likes">0</b></span>
       <a class="btn secondary small-btn" href="${esc(back)}" data-up>Concluir</a></header>
-    <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0" aria-valuemax="${deck.length}"><i></i></div>
+    ${chipsHtml()}
+    <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0"><i></i></div>
     <p class="count" id="count" aria-live="polite"></p>
     <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}</div></div>
     <div class="actions">
@@ -82,14 +87,16 @@ export function renderSwipe(root, id) {
   }
 
   function header() {
-    const left = pending().length;
+    const left = deck.filter((p) => !trip.swipes[p.id]).length;
     const seen = deck.length - left;
     root.querySelector('#count').textContent = `${Math.min(seen + 1, deck.length)} de ${deck.length}`;
     root.querySelector('.progress i').style.transform = `scaleX(${deck.length ? seen / deck.length : 1})`;
+    root.querySelector('.progress').setAttribute('aria-valuemax', String(deck.length));
     root.querySelector('.progress').setAttribute('aria-valuenow', String(seen));
-    root.querySelector('#likes').textContent = String(deck.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length);
+    root.querySelector('#likes').textContent = String(all.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length);
+    paintChips(root, filter, countByFilter(all.filter((p) => !trip.swipes[p.id])), 'por ver');
     button('undo').disabled = !history.length;
-    for (const v of ['dislike', 'super', 'like']) button(v).disabled = !left;
+    for (const v of ['dislike', 'super', 'like']) button(v).disabled = !pending().length;
   }
 
   function sync() {
@@ -115,12 +122,27 @@ export function renderSwipe(root, id) {
   }
 
   function celebrate() {
-    const picks = deck.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length;
+    const picks = all.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length;
+    const open = countByFilter(all.filter((p) => !trip.swipes[p.id]));
     const names = ['heart', 'star', 'sparkles', 'wave', 'tropical-fish'];
-    const confetti = reduced.matches ? '' : Array.from({ length: 22 }, (_, i) => `<span class="confetti" style="left:${(i * 37) % 92}%;animation-delay:${(i % 8) * 0.09}s;animation-duration:${1.6 + (i % 5) * 0.25}s">${icon3d(names[i % names.length])}</span>`).join('');
-    deckEl.insertAdjacentHTML('beforeend', `<div class="done">${confetti}${icon3d('party', 'hero-icon')}
-      <h2>Você viu tudo!</h2><p>${plural(picks, 'lugar escolhido', 'lugares escolhidos')}.</p><a class="btn primary" href="${esc(back)}" data-up>Ver meu roteiro</a></div>`);
+    const confetti = reduced.matches || open.tudo ? '' : Array.from({ length: 22 }, (_, i) => `<span class="confetti" style="left:${(i * 37) % 92}%;animation-delay:${(i % 8) * 0.09}s;animation-duration:${1.6 + (i % 5) * 0.25}s">${icon3d(names[i % names.length])}</span>`).join('');
+    const others = FILTERS.filter((f) => open[f.id]);
+    deckEl.insertAdjacentHTML('beforeend', `<div class="done">${confetti}${icon3d(open.tudo ? 'compass' : 'party', 'hero-icon')}
+      <h2>${open.tudo ? 'Acabou nesta categoria' : 'Você viu tudo!'}</h2><p>${plural(picks, 'lugar escolhido', 'lugares escolhidos')}.</p>
+      ${open.tudo ? `<p class="muted">Quer ver outra coisa?</p><div class="others">${others.map((f) => `<button type="button" class="btn ghost small-btn" data-go="${f.id}">${icon3d(f.icon)}${esc(f.label)} (${open[f.id]})</button>`).join('')}
+        <button type="button" class="btn ghost small-btn" data-go="tudo">${icon3d('sparkles')}Ver tudo (${open.tudo})</button></div>` : ''}
+      <a class="btn primary" href="${esc(back)}" data-up>Ver meu roteiro</a></div>`);
     haptic([30, 50, 30, 50, 60]);
+  }
+
+  function choose(next) {
+    filter = next;
+    trip.filter = next;
+    persist();
+    deck = all.filter((p) => matchesFilter(p, filter));
+    fronts = [];
+    deckEl.querySelector('.done')?.remove();
+    sync();
   }
 
   function feedback(card, dx, dy) {
@@ -157,6 +179,7 @@ export function renderSwipe(root, id) {
     if (!card) return;
     history.push({ id: place.id, verdict });
     trip.swipes[place.id] = verdict;
+    trip.swipedAt = { ...trip.swipedAt, [place.id]: Date.now() }; // for a future sync between phones
     if (verdict !== 'dislike') trip.removed = (trip.removed || []).filter((x) => x !== place.id);
     else delete trip.pins[place.id];
     persist();
@@ -184,6 +207,10 @@ export function renderSwipe(root, id) {
     const last = history.pop();
     if (!last) return;
     delete trip.swipes[last.id];
+    trip.swipedAt = { ...trip.swipedAt, [last.id]: Date.now() };
+    const back = data.byId.get(last.id);
+    fronts = [back, ...fronts.filter((p) => p !== back)];
+    deckEl.querySelector('.done')?.remove();
     persist();
     sync();
     const card = cards.get(last.id);
@@ -257,7 +284,17 @@ export function renderSwipe(root, id) {
     card.addEventListener('pointercancel', release);
   }
 
+  root.querySelector('.filters').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-filter]')?.dataset.filter;
+    if (id) choose(toggleFilter(filter, id));
+  });
   deckEl.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]')?.dataset.go;
+    if (go) {
+      choose(toggleFilter([], go));
+      root.querySelector(`[data-filter="${go}"]`).focus();
+      return;
+    }
     if (!e.target.closest('[data-details]')) return;
     openPlace(root, pending()[0], { trip });
   });
@@ -267,12 +304,16 @@ export function renderSwipe(root, id) {
     else if (act) decide(act);
   });
   const onKey = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || root.querySelector('dialog[open]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || root.querySelector('dialog[open]') || e.target.closest?.('.filters')) return;
     const verdict = { ArrowLeft: 'dislike', ArrowRight: 'like', ArrowUp: 'super' }[e.key];
     if (verdict) { e.preventDefault(); decide(verdict); }
     else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
   };
   document.addEventListener('keydown', onKey);
   sync();
+  // A remembered choice further down the row must be visible.
+  const row = root.querySelector('.filters');
+  const chosen = filter.length && row.querySelector(`[data-filter="${filter[0]}"]`);
+  if (chosen) row.scrollLeft = chosen.offsetLeft - row.offsetLeft - 12;
   return () => { timers.forEach(clearTimeout); document.removeEventListener('keydown', onKey); };
 }

@@ -71,13 +71,15 @@ export function scheduleDay(ids, ctx) {
 
   const leg = (to) => (here ? ctx.travel(here, to) : { km: 0, min: 0 });
 
+  const liked = (r) => ({ super: 2, like: 1 }[ctx.swipes[r.id]] || 0);
+
   const addLunch = () => {
     const used = new Set(ids);
     const near = here ? ctx.restaurants
       .filter((r) => !used.has(r.id) && ctx.swipes[r.id] !== 'dislike')
       .map((r) => ({ r, leg: ctx.travel(here, r) }))
       .filter((x) => x.leg.km <= LUNCH_RADIUS_KM)
-      .sort((a, b) => a.leg.km - b.leg.km)[0] : null;
+      .sort((a, b) => liked(b.r) - liked(a.r) || a.leg.km - b.leg.km)[0] : null;
     const trip = near ? near.leg : { km: 0, min: 0 };
     const start = roundUp(Math.max(t + trip.min, 12 * 60));
     if (start + LUNCH_MIN > ctx.end) return;

@@ -367,3 +367,20 @@ dialog.share input[type="text"] { width: 100%; min-height: 46px; padding: .4rem 
 .stop.near .card { box-shadow: 0 0 0 3px #3b93ff, var(--shadow); }
 @media (prefers-reduced-motion: reduce) { .me::before { animation: none; transform: scale(1); opacity: .5; } .geo-btn.locating .i3d { animation: none; } }
 dialog:focus { outline: none; }
+
+/* category filters */
+.filters { flex: none; display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; padding: .2rem .8rem .55rem; scroll-padding: .8rem; }
+.filter { flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .2rem .5rem .2rem .55rem; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: .86rem; cursor: pointer; box-shadow: 0 3px 0 var(--line); white-space: nowrap; }
+.filter .i3d { width: 26px; height: 26px; }
+.filter b { min-width: 1.6em; padding: 0 .35em; border-radius: 99px; background: var(--line); font-size: .74rem; text-align: center; }
+.filter[aria-pressed="true"] { border-color: var(--leaf); box-shadow: 0 3px 0 var(--leaf); background: color-mix(in srgb, var(--leaf) 18%, var(--surface)); }
+dialog.add { height: 85dvh; }
+dialog.add .filters { margin: 0 -1rem; padding-inline: 1rem; }
+.done .others { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .3rem 0 1rem; }
+.done { overflow-y: auto; touch-action: pan-y; }
+@media (max-height: 700px) {
+  .swipe .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .swipe .deck { margin-bottom: 1.8rem; }
+  .swipe .actions { padding-bottom: max(.6rem, env(safe-area-inset-bottom)); }
+  .swipe .filters { padding-bottom: .35rem; }
+}

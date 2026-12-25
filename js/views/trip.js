@@ -6,7 +6,9 @@ import { closeLayer, openLayer } from '../nav.js';
 import { offlineStatus } from '../offline.js';
 import { isRainy, makeContext, needsDryDay, planTrip, rankDeck, reasonFor, scheduleDay } from '../planner.js';
 import { getTrip, persist } from '../store.js';
+import { countByFilter, matchesFilter, plain, toggleFilter } from '../filters.js';
 import { gmapsUrl, wazeUrl } from '../links.js';
+import { chipsHtml, paintChips } from './chips.js';
 import { esc, fmtDur, longDate, plural, safeImg, shortDate, shortName, toHHMM, toMin, todaySP } from '../util.js';
 import { describeCode, getWeather } from '../weather.js';
 import { hideBrokenImages, nameHtml, thumb } from './common.js';
@@ -58,7 +60,7 @@ export function renderTrip(root, id) {
       <div class="sheet-body" id="body"></div>
       <div class="sheet-foot"><button type="button" class="btn primary block" id="plan"></button></div>
     </section>
-    <dialog id="add-dialog" aria-label="Adicionar lugar"></dialog>
+    <dialog id="add-dialog" class="add" aria-label="Adicionar lugar"></dialog>
   </div>`;
   const $ = (s) => root.querySelector(s);
   const map = createMap($('#map'));
@@ -154,7 +156,7 @@ export function renderTrip(root, id) {
         ? `<li class="drive">${icon3d('car')}<span>${Math.round(item.travelKm)} km · ${fmtDur(item.travelMin)} (estimativa)${place && item.from ? ` · <a href="${esc(mapsUrl([item.from, place]))}" target="_blank" rel="noopener noreferrer">trecho</a>` : ''}</span></li>` : '';
       const time = `<div class="time">${toHHMM(item.start)}<small>${toHHMM(item.end)}</small></div>`;
       if (item.type === 'lunch') {
-        return `${drive}<li class="stop lunch">${time}<div class="card">${icon3d('comida', 'lunch-icon')}<strong>${place ? `Almoço: ${nameHtml(place)}` : 'Pausa para almoço'}</strong>${place ? `<p class="small">${esc(place.desc)}</p>${quick(place)}` : ''}</div></li>`;
+        return `${drive}<li class="stop lunch">${time}<div class="card">${icon3d('comida', 'lunch-icon')}<strong>${place ? `Almoço: ${nameHtml(place)}` : 'Pausa para almoço'}</strong>${place && ['like', 'super'].includes(trip.swipes[place.id]) ? '<p class="reason">Você marcou que quer ir</p>' : ''}${place ? `<p class="small">${esc(place.desc)}</p>${quick(place)}` : ''}</div></li>`;
       }
       order += 1;
       const c = categoryOf(place);
@@ -258,16 +260,27 @@ export function renderTrip(root, id) {
     const here = inPlan();
     const options = data.places.filter((p) => !here.has(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     dialog.innerHTML = `<div class="dialog-head"><h2>Adicionar ao Dia ${i + 1}</h2><button type="button" class="icon-btn" data-close aria-label="Fechar">✕</button></div>
-      <input type="search" placeholder="Buscar lugar" aria-label="Buscar lugar">
-      <ul>${options.map((p) => `<li data-name="${esc(p.name.toLocaleLowerCase('pt-BR'))}"><button type="button" data-pick="${esc(p.id)}">
+      <input type="search" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome">
+      ${chipsHtml()}
+      <p class="muted none" role="status" hidden>Nenhum lugar com esse filtro.</p>
+      <ul>${options.map((p) => `<li data-id="${esc(p.id)}"><button type="button" data-pick="${esc(p.id)}">
         ${thumb(p)}<span><strong>${nameHtml(p)}</strong><br><small>${esc(categoryOf(p).label)} · ${esc(REGION[p.region] || '')}</small></span></button></li>`).join('')}</ul>`;
     hideBrokenImages(dialog);
-    dialog.querySelector('input').addEventListener('input', (e) => {
-      const q = e.target.value.toLocaleLowerCase('pt-BR');
-      dialog.querySelectorAll('li').forEach((li) => { li.hidden = !li.dataset.name.includes(q); });
-    });
+    let chosen = [];
+    const narrow = () => {
+      const q = plain(dialog.querySelector('input').value);
+      const found = options.filter((p) => plain(p.name).includes(q));
+      const shown = new Set(found.filter((p) => matchesFilter(p, chosen)).map((p) => p.id));
+      dialog.querySelectorAll('li').forEach((li) => { li.hidden = !shown.has(li.dataset.id); });
+      dialog.querySelector('.none').hidden = shown.size > 0;
+      paintChips(dialog, chosen, countByFilter(found), 'para adicionar');
+    };
+    dialog.querySelector('input').addEventListener('input', narrow);
+    narrow();
     dialog.onclick = (e) => {
       if (e.target.closest('[data-close]')) return closeLayer();
+      const chip = e.target.closest('[data-filter]')?.dataset.filter;
+      if (chip) { chosen = toggleFilter(chosen, chip); return narrow(); }
       const pick = e.target.closest('[data-pick]')?.dataset.pick;
       if (!pick) return undefined;
       closeLayer();
