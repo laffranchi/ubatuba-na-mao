@@ -1,0 +1,278 @@
+import { REGION, categoryOf, data } from '../catalog.js';
+import { haptic, icon3d } from '../icons.js';
+import { rankDeck } from '../planner.js';
+import { getTrip, persist } from '../store.js';
+import { esc, fmtDur, plural, safeImg, shortName } from '../util.js';
+import { hideBrokenImages, nameHtml } from './common.js';
+import { openPlace, ratingBadge } from './place.js';
+
+const THRESHOLD_X = 90;
+const THRESHOLD_UP = 100;
+const FLICK = 0.55; // px per ms
+const DIRECTION = { dislike: [-1, 0], like: [1, 0], super: [0, -1] };
+
+function cardHtml(place) {
+  const c = categoryOf(place);
+  const src = safeImg(place.photo?.src);
+  return `<div class="face">
+      ${icon3d(c.icon, 'face-icon')}
+      ${src ? `<img class="photo" src="${esc(src)}" alt="Foto de ${esc(shortName(place.name))}" draggable="false">` : ''}
+    </div>
+    <div class="gloss"></div>
+    <div class="caption">
+      <p class="pills"><span>${icon3d(c.icon)}${esc(c.label)}</span><span>${esc(REGION[place.region] || place.region)}</span><span>${fmtDur(place.durationMin)}</span>${ratingBadge(place)}</p>
+      <h2>${nameHtml(place)}</h2>
+      <button type="button" class="btn glass" data-details>Ver detalhes</button>
+    </div>`;
+}
+
+export function renderSwipe(root, id) {
+  const trip = getTrip(id);
+  if (!trip) { location.replace('#/'); return undefined; }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const deck = rankDeck(data.places, trip);
+  const history = [];
+  const cards = new Map(); // place id -> element currently in the stack
+  const timers = new Set();
+  const back = `#/trip/${trip.id}`;
+  const pending = () => deck.filter((p) => !trip.swipes[p.id]);
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+
+  root.innerHTML = `<div class="swipe">
+    <header class="topbar"><a class="icon-btn" href="${esc(back)}" data-up aria-label="Voltar">←</a><h1>Descobrir</h1>
+      <span class="likes" aria-label="Lugares escolhidos">${icon3d('heart')}<b id="likes">0</b></span>
+      <a class="btn secondary small-btn" href="${esc(back)}" data-up>Concluir</a></header>
+    <div class="progress" role="progressbar" aria-label="Lugares avaliados" aria-valuemin="0" aria-valuemax="${deck.length}"><i></i></div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="deck" id="deck"><div class="stamps" aria-hidden="true">${icon3d('cross', 'stamp nope')}${icon3d('heart', 'stamp yes')}${icon3d('star', 'stamp love')}</div></div>
+    <div class="actions">
+      <button type="button" class="round small-round" data-act="undo" aria-label="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></svg></button>
+      <button type="button" class="round nope" data-act="dislike" aria-label="Não quero (seta esquerda)">${icon3d('cross')}</button>
+      <button type="button" class="round love" data-act="super" aria-label="Quero muito (seta para cima)">${icon3d('star')}</button>
+      <button type="button" class="round yes" data-act="like" aria-label="Quero (seta direita)">${icon3d('heart')}</button>
+    </div>
+    <p class="sr-only">Arraste o cartão: esquerda não quero, direita quero, para cima quero muito.</p>
+  </div>`;
+  const deckEl = root.querySelector('#deck');
+  const button = (verdict) => root.querySelector(`[data-act="${verdict}"]`);
+  const rest = (depth) => `translate3d(0, ${depth * 16}px, 0) scale(${1 - depth * 0.055})`;
+
+  function setDepth(card, depth, place) {
+    const top = depth === 0;
+    card.classList.toggle('top', top);
+    card.style.zIndex = String(10 - depth);
+    card.style.transformOrigin = '50% 100%';
+    card.style.transform = rest(depth);
+    card.style.opacity = '1';
+    card.inert = !top;
+    card.setAttribute('aria-hidden', String(!top));
+    card.setAttribute('aria-label', shortName(place.name));
+  }
+
+  function makeCard(place) {
+    const card = document.createElement('article');
+    const c = categoryOf(place);
+    card.className = 'card-swipe';
+    card.style.setProperty('--c1', c.colors[0]);
+    card.style.setProperty('--c2', c.colors[1]);
+    card.innerHTML = cardHtml(place);
+    hideBrokenImages(card);
+    drag(card);
+    return card;
+  }
+
+  function header() {
+    const left = pending().length;
+    const seen = deck.length - left;
+    root.querySelector('#count').textContent = `${Math.min(seen + 1, deck.length)} de ${deck.length}`;
+    root.querySelector('.progress i').style.transform = `scaleX(${deck.length ? seen / deck.length : 1})`;
+    root.querySelector('.progress').setAttribute('aria-valuenow', String(seen));
+    root.querySelector('#likes').textContent = String(deck.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length);
+    button('undo').disabled = !history.length;
+    for (const v of ['dislike', 'super', 'like']) button(v).disabled = !left;
+  }
+
+  function sync() {
+    const next = pending().slice(0, 3);
+    for (const [key, card] of cards) {
+      if (!next.some((p) => p.id === key)) { card.remove(); cards.delete(key); }
+    }
+    next.forEach((place, depth) => {
+      let card = cards.get(place.id);
+      if (!card) {
+        card = makeCard(place);
+        cards.set(place.id, card);
+        card.style.transform = rest(depth + 1);
+        card.style.opacity = '0';
+        deckEl.append(card);
+        card.getBoundingClientRect(); // commit the start state so it can transition
+      }
+      setDepth(card, depth, place);
+    });
+    header();
+    if (next.length) deckEl.querySelector('.done')?.remove();
+    else if (!deckEl.querySelector('.done')) celebrate();
+  }
+
+  function celebrate() {
+    const picks = deck.filter((p) => ['like', 'super'].includes(trip.swipes[p.id])).length;
+    const names = ['heart', 'star', 'sparkles', 'wave', 'tropical-fish'];
+    const confetti = reduced.matches ? '' : Array.from({ length: 22 }, (_, i) => `<span class="confetti" style="left:${(i * 37) % 92}%;animation-delay:${(i % 8) * 0.09}s;animation-duration:${1.6 + (i % 5) * 0.25}s">${icon3d(names[i % names.length])}</span>`).join('');
+    deckEl.insertAdjacentHTML('beforeend', `<div class="done">${confetti}${icon3d('party', 'hero-icon')}
+      <h2>Você viu tudo!</h2><p>${plural(picks, 'lugar escolhido', 'lugares escolhidos')}.</p><a class="btn primary" href="${esc(back)}" data-up>Ver meu roteiro</a></div>`);
+    haptic([30, 50, 30, 50, 60]);
+  }
+
+  function feedback(card, dx, dy) {
+    const up = -dy > Math.abs(dx);
+    const amount = {
+      nope: up ? 0 : Math.max(0, -dx / THRESHOLD_X),
+      yes: up ? 0 : Math.max(0, dx / THRESHOLD_X),
+      love: up ? Math.max(0, -dy / THRESHOLD_UP) : 0,
+    };
+    for (const [name, raw] of Object.entries(amount)) {
+      const v = Math.min(1, raw);
+      const stamp = deckEl.querySelector(`.stamp.${name}`);
+      stamp.style.opacity = String(v);
+      stamp.style.transform = `translate(-50%, -50%) scale(${0.35 + v * 0.75}) rotate(${(1 - v) * -18}deg)`;
+    }
+    for (const [verdict, name] of [['dislike', 'nope'], ['like', 'yes'], ['super', 'love']]) {
+      button(verdict).style.scale = String(1 + Math.min(1, amount[name]) * 0.18);
+    }
+  }
+
+  const relaxButtons = () => { for (const v of Object.keys(DIRECTION)) button(v).style.scale = ''; };
+
+  // Cards underneath rise as the top one moves away.
+  function lift(progress) {
+    pending().slice(1, 3).forEach((p, i) => {
+      const card = cards.get(p.id);
+      if (card) card.style.transform = rest(i + 1 - progress);
+    });
+  }
+
+  function decide(verdict, from) {
+    const place = pending()[0];
+    const card = place && cards.get(place.id);
+    if (!card) return;
+    history.push({ id: place.id, verdict });
+    trip.swipes[place.id] = verdict;
+    if (verdict !== 'dislike') trip.removed = (trip.removed || []).filter((x) => x !== place.id);
+    else delete trip.pins[place.id];
+    persist();
+    haptic(verdict === 'super' ? [20, 40, 20] : 15);
+
+    cards.delete(place.id);
+    card.classList.remove('top', 'dragging');
+    card.classList.add('flying');
+    card.inert = true;
+    const [x, y] = DIRECTION[verdict];
+    feedback(card, x * 200, y * 200);
+    later(() => feedback(card, 0, 0), 260);
+    relaxButtons();
+    const drift = from || { dx: 0, dy: 0 };
+    if (reduced.matches) card.remove();
+    else {
+      card.style.transform = `translate3d(${x ? x * deckEl.clientWidth * 1.5 : drift.dx}px, ${y ? -deckEl.clientHeight * 1.4 : drift.dy * 1.6}px, 0) rotate(${x * 24}deg)`;
+      card.style.opacity = '0';
+      later(() => card.remove(), 420);
+    }
+    sync();
+  }
+
+  function undo() {
+    const last = history.pop();
+    if (!last) return;
+    delete trip.swipes[last.id];
+    persist();
+    sync();
+    const card = cards.get(last.id);
+    if (!card || reduced.matches) return;
+    const [x, y] = DIRECTION[last.verdict];
+    card.classList.add('dragging');
+    card.style.transform = `translate3d(${x * 130}%, ${y * 120}%, 0) rotate(${x * 20}deg)`;
+    card.getBoundingClientRect();
+    card.classList.remove('dragging');
+    card.style.transform = rest(0);
+  }
+
+  function drag(card) {
+    let g = null;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      if (!g) return;
+      const { dx, dy, side } = g;
+      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+      card.style.transform = reduced.matches ? `translate3d(${dx}px, ${dy}px, 0)`
+        : `perspective(1100px) translate3d(${dx}px, ${dy}px, 0) rotate(${(dx / 17) * side}deg) rotateY(${clamp(dx / 14, 14)}deg) rotateX(${clamp(-dy / 18, 10)}deg)`;
+      if (!reduced.matches) card.querySelector('.face').style.transform = `translate3d(${clamp(-dx * 0.04, 6)}px, ${clamp(-dy * 0.04, 6)}px, 0)`;
+      feedback(card, dx, dy);
+      lift(Math.min(1, Math.hypot(dx, dy) / 160));
+    };
+    const move = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      g.dx = e.clientX - g.x;
+      g.dy = e.clientY - g.y;
+      g.trail.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+      while (g.trail.length > 2 && e.timeStamp - g.trail[0].t > 100) g.trail.shift();
+      frame ||= requestAnimationFrame(paint);
+    };
+    const release = (e) => {
+      if (!g || e.pointerId !== g.id) return undefined;
+      const { dx, dy, trail } = g;
+      g = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      card.classList.remove('dragging');
+      if (e.type === 'pointerup') {
+        const first = trail[0];
+        const span = Math.max(16, e.timeStamp - first.t);
+        const vx = (e.clientX - first.x) / span;
+        const vy = (e.clientY - first.y) / span;
+        const vertical = -dy > Math.abs(dx);
+        if (vertical && (-dy > THRESHOLD_UP || (vy < -FLICK && -dy > 40))) return decide('super', { dx, dy });
+        if (!vertical && (dx > THRESHOLD_X || (vx > FLICK && dx > 30))) return decide('like', { dx, dy });
+        if (!vertical && (dx < -THRESHOLD_X || (vx < -FLICK && dx < -30))) return decide('dislike', { dx, dy });
+      }
+      card.querySelector('.face').style.transform = '';
+      feedback(card, 0, 0);
+      relaxButtons();
+      card.style.transform = rest(0);
+      lift(0);
+      return undefined;
+    };
+    card.addEventListener('pointerdown', (e) => {
+      if (!card.classList.contains('top') || e.button > 0 || e.target.closest('button, a')) return;
+      e.preventDefault(); // no text selection or native image drag
+      const box = card.getBoundingClientRect();
+      // Rotate around the point that was grabbed.
+      card.style.transformOrigin = `${e.clientX - box.left}px ${e.clientY - box.top}px`;
+      g = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, side: e.clientY - box.top > box.height / 2 ? -1 : 1, trail: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
+      card.setPointerCapture(e.pointerId);
+      card.classList.add('dragging');
+    });
+    card.addEventListener('pointermove', move);
+    card.addEventListener('pointerup', release);
+    card.addEventListener('pointercancel', release);
+  }
+
+  deckEl.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-details]')) return;
+    openPlace(root, pending()[0], { trip });
+  });
+  root.querySelector('.actions').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'undo') undo();
+    else if (act) decide(act);
+  });
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || root.querySelector('dialog[open]')) return;
+    const verdict = { ArrowLeft: 'dislike', ArrowRight: 'like', ArrowUp: 'super' }[e.key];
+    if (verdict) { e.preventDefault(); decide(verdict); }
+    else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+  };
+  document.addEventListener('keydown', onKey);
+  sync();
+  return () => { timers.forEach(clearTimeout); document.removeEventListener('keydown', onKey); };
+}

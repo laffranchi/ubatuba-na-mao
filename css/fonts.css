@@ -1,0 +1,6 @@
+/* The only place that names the typeface. */
+@font-face { font-family: "App Font"; src: url("../assets/fonts/quicksand.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+:root {
+  --font-display: "App Font", ui-rounded, sans-serif;
+  --font-body: "App Font", ui-rounded, sans-serif;
+}

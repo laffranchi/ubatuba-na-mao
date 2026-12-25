@@ -1,0 +1,53 @@
+{
+  "name": "Ubatuba na Mão",
+  "short_name": "Ubatuba",
+  "description": "Roteiros dia a dia em Ubatuba (SP).",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f9fd",
+  "theme_color": "#00707c",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screen-swipe.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Deslize para escolher os lugares"
+    },
+    {
+      "src": "icons/screen-day.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Roteiro dia a dia com mapa"
+    },
+    {
+      "src": "icons/screen-home.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Viagens salvas em Ubatuba"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+ "heart": {
+  "file": "assets/3d/heart.png",
+  "emoji": "Green heart"
+ },
+ "star": {
+  "file": "assets/3d/star.png",
+  "emoji": "Glowing star"
+ },
+ "cross": {
+  "file": "assets/3d/cross.png",
+  "emoji": "Cross mark"
+ },
+ "praia": {
+  "file": "assets/3d/praia.png",
+  "emoji": "Beach with umbrella"
+ },
+ "cachoeira": {
+  "file": "assets/3d/cachoeira.png",
+  "emoji": "Droplet"
+ },
+ "trilha": {
+  "file": "assets/3d/trilha.png",
+  "emoji": "Hiking boot"
+ },
+ "cultura": {
+  "file": "assets/3d/cultura.png",
+  "emoji": "Classical building"
+ },
+ "passeio": {
+  "file": "assets/3d/passeio.png",
+  "emoji": "Sailboat"
+ },
+ "mirante": {
+  "file": "assets/3d/mirante.png",
+  "emoji": "Mountain"
+ },
+ "comida": {
+  "file": "assets/3d/comida.png",
+  "emoji": "Fork and knife with plate"
+ },
+ "natureza": {
+  "file": "assets/3d/natureza.png",
+  "emoji": "Palm tree"
+ },
+ "aventura": {
+  "file": "assets/3d/aventura.png",
+  "emoji": "Person surfing"
+ },
+ "relax": {
+  "file": "assets/3d/relax.png",
+  "emoji": "Coconut"
+ },
+ "familia": {
+  "file": "assets/3d/familia.png",
+  "emoji": "Ferris wheel"
+ },
+ "turtle": {
+  "file": "assets/3d/turtle.png",
+  "emoji": "Turtle"
+ },
+ "wave": {
+  "file": "assets/3d/wave.png",
+  "emoji": "Water wave"
+ },
+ "sozinho": {
+  "file": "assets/3d/sozinho.png",
+  "emoji": "Backpack"
+ },
+ "casal": {
+  "file": "assets/3d/casal.png",
+  "emoji": "Two hearts"
+ },
+ "familia-grupo": {
+  "file": "assets/3d/familia-grupo.png",
+  "emoji": "Teddy bear"
+ },
+ "amigos": {
+  "file": "assets/3d/amigos.png",
+  "emoji": "Clinking beer mugs"
+ },
+ "sun": {
+  "file": "assets/3d/sun.png",
+  "emoji": "Sun"
+ },
+ "sun-cloud": {
+  "file": "assets/3d/sun-cloud.png",
+  "emoji": "Sun behind cloud"
+ },
+ "cloud": {
+  "file": "assets/3d/cloud.png",
+  "emoji": "Cloud"
+ },
+ "rain": {
+  "file": "assets/3d/rain.png",
+  "emoji": "Cloud with rain"
+ },
+ "storm": {
+  "file": "assets/3d/storm.png",
+  "emoji": "Cloud with lightning and rain"
+ },
+ "fog": {
+  "file": "assets/3d/fog.png",
+  "emoji": "Fog"
+ },
+ "umbrella": {
+  "file": "assets/3d/umbrella.png",
+  "emoji": "Umbrella with rain drops"
+ },
+ "thermometer": {
+  "file": "assets/3d/thermometer.png",
+  "emoji": "Thermometer"
+ },
+ "sunrise": {
+  "file": "assets/3d/sunrise.png",
+  "emoji": "Sunrise"
+ },
+ "map": {
+  "file": "assets/3d/map.png",
+  "emoji": "World map"
+ },
+ "pin": {
+  "file": "assets/3d/pin.png",
+  "emoji": "Round pushpin"
+ },
+ "calendar": {
+  "file": "assets/3d/calendar.png",
+  "emoji": "Calendar"
+ },
+ "house": {
+  "file": "assets/3d/house.png",
+  "emoji": "House"
+ },
+ "car": {
+  "file": "assets/3d/car.png",
+  "emoji": "Automobile"
+ },
+ "sparkles": {
+  "file": "assets/3d/sparkles.png",
+  "emoji": "Sparkles"
+ },
+ "party": {
+  "file": "assets/3d/party.png",
+  "emoji": "Party popper"
+ },
+ "suitcase": {
+  "file": "assets/3d/suitcase.png",
+  "emoji": "Luggage"
+ },
+ "compass": {
+  "file": "assets/3d/compass.png",
+  "emoji": "Compass"
+ },
+ "tropical-fish": {
+  "file": "assets/3d/tropical-fish.png",
+  "emoji": "Tropical fish"
+ },
+ "clock": {
+  "file": "assets/3d/clock.png",
+  "emoji": "Alarm clock"
+ }
+}
